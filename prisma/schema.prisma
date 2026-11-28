@@ -1,0 +1,36 @@
+// Hyper Notepad — self-hosted notes
+// SQLite keeps the whole app in a single file on the VPS.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Note {
+  id               String    @id @default(cuid())
+  title            String    @default("Untitled")
+  /// Tiptap document JSON (rich text source of truth)
+  content          String    @default("")
+  /// Sanitised HTML cache used by read-only share pages
+  html             String    @default("")
+  /// Plain text used for search and exports
+  text             String    @default("")
+  wordCount        Int       @default(0)
+  charCount        Int       @default(0)
+  pinned           Boolean   @default(false)
+
+  /// Sharing
+  shareToken       String?   @unique
+  sharePasswordHash String?
+  shareExpiresAt   DateTime?
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([updatedAt])
+  @@index([pinned, updatedAt])
+}

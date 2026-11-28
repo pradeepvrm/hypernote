@@ -1,0 +1,35 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=["--no-sandbox"])
+    ctx=b.new_context(viewport={"width":1600,"height":1000})
+    pg=ctx.new_page()
+    pg.goto("http://localhost:3000", wait_until="networkidle"); pg.wait_for_timeout(900)
+    pg.click(".ProseMirror"); pg.keyboard.type("Secret plan")
+    pg.keyboard.press("Enter"); pg.keyboard.type("Launch on Friday")
+    pg.wait_for_timeout(1500)
+    pg.get_by_text("Save", exact=True).click(); pg.wait_for_timeout(600)
+    pg.get_by_placeholder("No password").fill("abc123")
+    pg.get_by_text("Create share link").click(); pg.wait_for_timeout(1200)
+    link=pg.locator("input[readonly]").first.input_value()
+    print("link:", link)
+    pg.screenshot(path="/tmp/hn/s1_password_set.png")
+    pg.get_by_text("Done").click(); pg.wait_for_timeout(300)
+    # open share page
+    pg2=ctx.new_page(); pg2.goto(link, wait_until="networkidle"); pg2.wait_for_timeout(600)
+    print("prompt:", pg2.get_by_text("Protected note").count())
+    pg2.get_by_placeholder("Note password").fill("wrong")
+    pg2.get_by_text("Unlock note").click(); pg2.wait_for_timeout(800)
+    print("error shown:", pg2.get_by_text("Wrong password").count())
+    pg2.get_by_placeholder("Note password").fill("abc123")
+    pg2.get_by_text("Unlock note").click(); pg2.wait_for_timeout(900)
+    print("content:", pg2.locator("main").inner_text()[:120].replace("\n"," | "))
+    pg2.screenshot(path="/tmp/hn/s2_unlocked.png")
+    pg2.close()
+    # export
+    pg.get_by_text("Save", exact=True).click(); pg.wait_for_timeout(500)
+    with pg.expect_download() as dl:
+        pg.get_by_text(".txt").click()
+    d=dl.value
+    print("download:", d.suggested_filename)
+    path=d.path(); print("txt head:", open(path).read()[:60].replace("\n"," | "))
+    b.close()

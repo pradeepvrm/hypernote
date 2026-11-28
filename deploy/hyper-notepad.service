@@ -1,0 +1,21 @@
+[Unit]
+Description=Hyper Notepad
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/hyper-notepad
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+Environment=NODE_OPTIONS=--max-old-space-size=256
+ExecStart=/usr/bin/node /opt/hyper-notepad/.next/standalone/server.js
+Restart=always
+RestartSec=3
+MemoryMax=420M
+MemoryHigh=350M
+
+[Install]
+WantedBy=multi-user.target

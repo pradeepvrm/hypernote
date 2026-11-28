@@ -1,0 +1,16 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=["--no-sandbox"])
+    ctx=b.new_context(viewport={"width":1600,"height":1000})
+    pg=ctx.new_page()
+    pg.goto("http://localhost:3000", wait_until="networkidle"); pg.wait_for_timeout(900)
+    pg.get_by_text("21 Nov. 2025,", exact=True).click(); pg.wait_for_timeout(1000)
+    print("pre count:", pg.locator(".ProseMirror .code-block").count())
+    pg.get_by_text("Save", exact=True).click(); pg.wait_for_timeout(500)
+    pg.get_by_text("Create share link").click(); pg.wait_for_timeout(1200)
+    link=pg.locator("input[readonly]").first.input_value()
+    pg2=ctx.new_page(); pg2.goto(link, wait_until="networkidle"); pg2.wait_for_timeout(700)
+    print("share pre:", pg2.locator("pre").count())
+    print("share text:", pg2.locator("main").inner_text()[:200].replace("\n"," | "))
+    pg2.screenshot(path="/tmp/hn/sc1_share_code.png")
+    b.close()

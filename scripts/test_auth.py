@@ -1,0 +1,23 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=["--no-sandbox"])
+    ctx=b.new_context(viewport={"width":1600,"height":1000})
+    pg=ctx.new_page()
+    pg.goto("http://localhost:3000", wait_until="networkidle")
+    pg.wait_for_timeout(800)
+    pg.screenshot(path="/tmp/hn/a1_login.png")
+    pg.get_by_placeholder("Your password").fill("wrong")
+    pg.get_by_text("Unlock notepad").click()
+    pg.wait_for_timeout(800)
+    print("error:", pg.locator("text=Wrong password").count())
+    pg.get_by_placeholder("Your password").fill("test123")
+    pg.get_by_text("Unlock notepad").click()
+    pg.wait_for_timeout(1500)
+    print("editor:", pg.locator(".ProseMirror").count(), "sidebar:", pg.locator("aside").count())
+    pg.screenshot(path="/tmp/hn/a2_afterlogin.png")
+    # sign out
+    pg.get_by_label("Settings").click(); pg.wait_for_timeout(400)
+    print("signout btn:", pg.get_by_text("Sign out").count())
+    pg.get_by_text("Sign out").click(); pg.wait_for_timeout(1200)
+    print("back to login:", pg.get_by_text("Unlock notepad").count())
+    b.close()
