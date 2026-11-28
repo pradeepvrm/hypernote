@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTheme } from "next-themes";
 import type { Editor } from "@tiptap/react";
 import {
@@ -11,6 +11,7 @@ import {
   Settings as SettingsIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PortalPopover } from "./ui";
 import { Sidebar, type NoteSummary, type SortMode } from "./Sidebar";
 import { HyperEditor, type EditorDoc } from "../editor/HyperEditor";
 import { Toolbar } from "../editor/Toolbar";
@@ -98,6 +99,7 @@ export function App({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const infoAnchor = useRef<HTMLButtonElement | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [toast, setToast] = useState<string | null>(null);
@@ -395,19 +397,24 @@ export function App({
 
               <div className="relative">
                 <button
+                  ref={infoAnchor}
                   type="button"
                   aria-label="Note information"
                   title="Note information"
+                  aria-expanded={infoOpen}
                   onClick={() => setInfoOpen((v) => !v)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--app-dim)] transition-colors hover:bg-app-hover hover:text-app-fg"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--toolbar-icon)] transition-colors hover:bg-app-hover hover:text-app-fg"
                 >
                   <Info size={17} strokeWidth={1.8} />
                 </button>
-                {infoOpen ? (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setInfoOpen(false)} />
-                    <div className="hn-popover absolute left-0 top-[calc(100%+6px)] z-50 w-64 p-3">
-                      <p className="text-[12px] font-medium text-app-muted">Note details</p>
+                <PortalPopover
+                  open={infoOpen}
+                  onClose={() => setInfoOpen(false)}
+                  anchorRef={infoAnchor as RefObject<HTMLElement | null>}
+                  width={268}
+                >
+                  <div className="p-2">
+                    <p className="text-[12px] font-medium text-app-muted">Note details</p>
                       <dl className="mt-2 space-y-1.5 text-[12.5px]">
                         <div className="flex justify-between gap-4">
                           <dt className="text-app-muted">Words</dt>
@@ -449,31 +456,30 @@ export function App({
                           </dd>
                         </div>
                       </dl>
-                      <div className="mt-2 flex gap-1.5 border-t border-app-border pt-2">
-                        <button
-                          type="button"
-                          className="hn-btn flex-1 text-[12px]"
-                          onClick={() => {
-                            setInfoOpen(false);
-                            void doSave();
-                          }}
-                        >
-                          Share
-                        </button>
-                        <button
-                          type="button"
-                          className="hn-btn flex-1 text-[12px]"
-                          onClick={() => {
-                            setInfoOpen(false);
-                            setSettingsOpen(true);
-                          }}
-                        >
-                          <SettingsIcon size={12} /> Settings
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                ) : null}
+                  <div className="mt-2 flex gap-1.5 border-t border-app-border pt-2">
+                    <button
+                      type="button"
+                      className="hn-btn flex-1 text-[12px]"
+                      onClick={() => {
+                        setInfoOpen(false);
+                        void doSave();
+                      }}
+                    >
+                      Share
+                    </button>
+                    <button
+                      type="button"
+                      className="hn-btn flex-1 text-[12px]"
+                      onClick={() => {
+                        setInfoOpen(false);
+                        setSettingsOpen(true);
+                      }}
+                    >
+                      <SettingsIcon size={12} /> Settings
+                    </button>
+                  </div>
+                  </div>
+                </PortalPopover>
               </div>
             </div>
 

@@ -13,10 +13,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
-import { AnchoredPopover, MenuItem } from "./ui";
+import { DropdownMenu, MenuItem, PortalPopover } from "./ui";
 
 export type NoteSummary = {
   id: string;
@@ -69,8 +69,12 @@ export function Sidebar({
   onClose,
   initials,
 }: Props) {
-  const [menuId, setMenuId] = useState<string | null>(null);
-  const [sortOpen, setSortOpen] = useState(false);
+  const [menu, setMenu] = useState<{ id: string; el: HTMLElement } | null>(null);
+  const menuAnchor = useMemo<RefObject<HTMLElement | null>>(
+    () => ({ current: menu?.el ?? null }),
+    [menu],
+  );
+  const closeMenu = () => setMenu(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -145,50 +149,56 @@ export function Sidebar({
                 <X size={13} />
               </button>
             ) : (
-              <button
-                type="button"
-                aria-label="Sort notes"
-                title="Sort"
-                onClick={() => setSortOpen((v) => !v)}
-                className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-app-muted hover:text-app-fg"
+              <DropdownMenu
+                width={176}
+                align="end"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
+                trigger={({ open, toggle }) => (
+                  <button
+                    type="button"
+                    aria-label="Sort notes"
+                    title="Sort"
+                    aria-expanded={open}
+                    onClick={toggle}
+                    className="rounded p-1 text-app-muted hover:text-app-fg"
+                  >
+                    <ArrowUpDown size={13} />
+                  </button>
+                )}
               >
-                <ArrowUpDown size={13} />
-              </button>
+                {(close) => (
+                  <>
+                    <MenuItem
+                      active={sort === "updated"}
+                      onClick={() => {
+                        onSort("updated");
+                        close();
+                      }}
+                    >
+                      <ArrowDownWideNarrow size={13} /> Last edited
+                    </MenuItem>
+                    <MenuItem
+                      active={sort === "created"}
+                      onClick={() => {
+                        onSort("created");
+                        close();
+                      }}
+                    >
+                      <ArrowDownWideNarrow size={13} /> Date created
+                    </MenuItem>
+                    <MenuItem
+                      active={sort === "title"}
+                      onClick={() => {
+                        onSort("title");
+                        close();
+                      }}
+                    >
+                      A–Z
+                    </MenuItem>
+                  </>
+                )}
+              </DropdownMenu>
             )}
-            <AnchoredPopover
-              open={sortOpen}
-              onClose={() => setSortOpen(false)}
-              width={170}
-              align="end"
-            >
-              <MenuItem
-                active={sort === "updated"}
-                onClick={() => {
-                  onSort("updated");
-                  setSortOpen(false);
-                }}
-              >
-                <ArrowDownWideNarrow size={13} /> Last edited
-              </MenuItem>
-              <MenuItem
-                active={sort === "created"}
-                onClick={() => {
-                  onSort("created");
-                  setSortOpen(false);
-                }}
-              >
-                <ArrowDownWideNarrow size={13} /> Date created
-              </MenuItem>
-              <MenuItem
-                active={sort === "title"}
-                onClick={() => {
-                  onSort("title");
-                  setSortOpen(false);
-                }}
-              >
-                A–Z
-              </MenuItem>
-            </AnchoredPopover>
           </div>
         </div>
 
@@ -211,7 +221,7 @@ export function Sidebar({
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  setMenuId(note.id);
+                  setMenu({ id: note.id, el: e.currentTarget });
                 }}
                 className={cn(
                   "group relative flex h-[41px] cursor-pointer items-center rounded-md px-2.5 text-[15px] font-[450] text-app-fg outline-none transition-colors",
@@ -227,30 +237,39 @@ export function Sidebar({
                   aria-label="Note actions"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setMenuId(note.id);
+                    setMenu({ id: note.id, el: e.currentTarget });
                   }}
                   className="ml-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-app-muted opacity-0 transition-opacity hover:bg-app-active hover:text-app-fg group-hover:opacity-100"
                 >
                   <span className="text-[14px] leading-none">⋯</span>
                 </button>
 
-                {menuId === note.id ? (
-                  <NoteMenu
-                    note={note}
-                    onClose={() => setMenuId(null)}
-                    onDelete={() => {
-                      setMenuId(null);
-                      onDelete(note.id);
-                    }}
-                    onPin={() => {
-                      setMenuId(null);
-                      onPin(note.id);
-                    }}
-                    onShare={() => {
-                      setMenuId(null);
-                      onShare(note.id);
-                    }}
-                  />
+                {menu?.id === note.id ? (
+                  <PortalPopover
+                    open
+                    onClose={closeMenu}
+                    anchorRef={menuAnchor}
+                    width={182}
+                    align="end"
+                    offset={4}
+                  >
+                    <NoteMenu
+                      note={note}
+                      onClose={closeMenu}
+                      onDelete={() => {
+                        closeMenu();
+                        onDelete(note.id);
+                      }}
+                      onPin={() => {
+                        closeMenu();
+                        onPin(note.id);
+                      }}
+                      onShare={() => {
+                        closeMenu();
+                        onShare(note.id);
+                      }}
+                    />
+                  </PortalPopover>
                 ) : null}
               </div>
             ))
@@ -304,7 +323,7 @@ function NoteMenu({
   onShare: () => void;
 }) {
   return (
-    <div className="hn-popover absolute right-2 top-9 z-50 w-44">
+    <>
       <MenuItem
         onClick={() => {
           onPin();
@@ -325,6 +344,6 @@ function NoteMenu({
       <MenuItem danger onClick={onDelete}>
         <Trash2 size={13} /> Delete
       </MenuItem>
-    </div>
+    </>
   );
 }
