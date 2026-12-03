@@ -83,6 +83,23 @@ the interface is not empty; set `SEED_DEMO=false` to start with a blank notepad.
 
 To use a password, add `APP_PASSWORD=...` to `.env` and restart.
 
+## Deploying to Netlify
+
+1. Provision a PostgreSQL database (for example [Netlify DB](https://docs.netlify.com/build/data-and-storage/netlify-db/), [Neon](https://neon.tech), or [Supabase](https://supabase.com)).
+2. Push the Prisma schema to your database:
+   ```bash
+   DATABASE_URL="postgresql://..." npx prisma db push
+   ```
+3. Connect the `netlify` branch in Netlify. `netlify.toml` configures `@netlify/plugin-nextjs` and `npm run build` (`prisma generate && next build`).
+4. Set environment variables in Netlify Site Configuration:
+   - `DATABASE_URL` — your PostgreSQL connection string (required)
+   - `APP_PASSWORD` — password to protect the app (recommended)
+   - `SESSION_SECRET` — long random string (>= 16 chars) for signing session cookies (required when `APP_PASSWORD` is set)
+   - `SEED_DEMO` — `"true"` or `"false"` (optional)
+   - `APP_INITIALS` — avatar letter in the sidebar footer (optional, defaults to `"P"`)
+
+Uploaded images are stored in **Netlify Blobs** (store name `uploads`), which works automatically on Netlify without extra configuration.
+
 ## Environment variables
 
 | Variable | Default | Purpose |

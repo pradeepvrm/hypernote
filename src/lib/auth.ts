@@ -19,7 +19,16 @@ function secret(): string {
   const fromEnv = process.env.SESSION_SECRET;
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
 
-  // Fall back to a persisted random secret so sessions survive restarts.
+  if (process.env.NETLIFY === "true" || process.env.NODE_ENV === "production") {
+    if (authEnabled()) {
+      console.warn(
+        "SESSION_SECRET is not set (or < 16 chars); falling back to an insecure default secret.",
+      );
+    }
+    return "hyper-notepad-insecure-dev-secret";
+  }
+
+  // Fall back to a persisted random secret in local development.
   const file = path.join(
     process.env.DATA_DIR?.trim() || path.join(process.cwd(), "data"),
     ".session-secret",

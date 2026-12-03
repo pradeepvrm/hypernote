@@ -87,9 +87,8 @@ export function SettingsModal({
         </div>
 
         <div className="rounded-lg border border-app-border bg-app-raised/60 p-3 text-[11.5px] leading-relaxed text-app-muted">
-          Notes are stored in a single SQLite database on this server. Images are saved alongside
-          it in <code className="rounded bg-app-active px-1 py-0.5">data/uploads</code>. Back up the{" "}
-          <code className="rounded bg-app-active px-1 py-0.5">data</code> folder to keep everything.
+          Notes are stored in your PostgreSQL database, and uploaded images are stored in Netlify
+          Blobs. Use the export menu on any note to download a local backup.
         </div>
 
         {canSignOut ? (
